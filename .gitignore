@@ -1,0 +1,7 @@
+node_modules/
+dist/*
+!dist/action/
+!dist/action/index.js
+coverage/
+*.log
+.DS_Store
