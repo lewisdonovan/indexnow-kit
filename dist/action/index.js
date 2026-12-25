@@ -251,11 +251,15 @@ async function fetchSitemapEntries(source, options = {}) {
   }
   return walk(source, 0);
 }
-async function loadSitemapFile(path) {
+async function loadSitemapFile(path, options = {}) {
   const xml = await readFile(path, "utf8");
   const parsed = parseSitemap(xml);
   if (parsed.type === "index") {
-    return fetchSitemapEntries(parsed.sitemaps[0]);
+    const all = [];
+    for (const child of parsed.sitemaps) {
+      all.push(...await fetchSitemapEntries(child, options));
+    }
+    return all;
   }
   return parsed.entries;
 }
@@ -326,18 +330,20 @@ async function main() {
     );
   const sitemap = input("sitemap");
   const sitemapFile = input("sitemap-file");
+  let pendingState;
   if (sitemap || sitemapFile) {
     const entries = sitemap ? await fetchSitemapEntries(sitemap) : await loadSitemapFile(sitemapFile);
     const statePath = input("state-file") || ".indexnow-state.json";
     const { changed, state } = diffSitemap(entries, await loadState(statePath));
-    urls = changed.map((e) => e.url);
-    if (!dryRun && urls.length) await saveState(statePath, state);
+    urls.push(...changed.map((e) => e.url));
+    pendingState = { path: statePath, state };
   }
   if (!urls.length) {
     process.stdout.write("indexnow-kit: no URLs to submit\n");
     setOutput("submitted-count", "0");
     return;
   }
+  urls = validateUrls(urls);
   if (dryRun) {
     process.stdout.write(`indexnow-kit: dry run, would submit ${urls.length} URL(s)
 `);
@@ -345,6 +351,7 @@ async function main() {
     return;
   }
   const result = await client.submit(urls);
+  if (pendingState) await saveState(pendingState.path, pendingState.state);
   process.stdout.write(
     `indexnow-kit: submitted ${result.submitted} URL(s), status ${result.status}
 `

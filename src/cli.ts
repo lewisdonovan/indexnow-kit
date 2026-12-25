@@ -11,6 +11,9 @@ import {
 } from "./sitemap.js";
 import { validateUrls } from "./validate.js";
 
+declare const __VERSION__: string;
+const VERSION = typeof __VERSION__ === "undefined" ? "unknown" : __VERSION__;
+
 const HELP = `indexnow - submit URLs to IndexNow
 
 Usage:
@@ -81,7 +84,7 @@ export async function runCli(argv: string[]): Promise<number> {
       return 0;
     }
     if (command === "version" || command === "--version" || command === "-v") {
-      process.stdout.write("1.0.0\n");
+      process.stdout.write(`${VERSION}\n`);
       return 0;
     }
     if (command === "submit") {
@@ -156,8 +159,4 @@ export async function runCli(argv: string[]): Promise<number> {
     process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
     return 1;
   }
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  process.exitCode = await runCli(process.argv.slice(2));
 }

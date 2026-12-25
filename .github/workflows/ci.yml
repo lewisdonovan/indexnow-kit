@@ -19,4 +19,16 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm run build
-      - run: node dist/cli.js --help
+      - name: Check committed Action bundle is up to date
+        run: git diff --exit-code dist/action
+      - run: node dist/bin.js --help
+      - name: Test installed CLI through npm bin symlink
+        run: |
+          set -euo pipefail
+          TMP=$(mktemp -d)
+          npm pack --pack-destination "$TMP" --silent
+          npm install --prefix "$TMP/app" --ignore-scripts "$TMP"/*.tgz
+          "$TMP/app/node_modules/.bin/indexnow" --help
+          "$TMP/app/node_modules/.bin/indexnow" --version
+          (cd "$TMP/app" && npx indexnow --help)
+          (cd "$TMP/app" && npx indexnow --version)

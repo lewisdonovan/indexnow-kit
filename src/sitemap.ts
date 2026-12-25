@@ -77,12 +77,19 @@ export async function fetchSitemapEntries(
   return walk(source, 0);
 }
 
-export async function loadSitemapFile(path: string): Promise<SitemapEntry[]> {
+export async function loadSitemapFile(
+  path: string,
+  options: { fetchFn?: typeof fetch; maxDepth?: number } = {},
+): Promise<SitemapEntry[]> {
   const xml = await readFile(path, "utf8");
   const parsed = parseSitemap(xml);
   if (parsed.type === "index") {
-    // Local index: children are URLs; fetch them over HTTP.
-    return fetchSitemapEntries(parsed.sitemaps[0]);
+    // Local index: children are URLs; fetch all of them over HTTP.
+    const all: SitemapEntry[] = [];
+    for (const child of parsed.sitemaps) {
+      all.push(...(await fetchSitemapEntries(child, options)));
+    }
+    return all;
   }
   return parsed.entries;
 }

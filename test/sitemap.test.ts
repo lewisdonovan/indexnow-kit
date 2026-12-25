@@ -20,7 +20,7 @@ describe("sitemap", () => {
     const xml = readFileSync(new URL("./fixtures/index.xml", import.meta.url), "utf8");
     expect(parseSitemap(xml)).toEqual({
       type: "index",
-      sitemaps: ["https://example.com/sitemap-1.xml"],
+      sitemaps: ["https://example.com/sitemap-1.xml", "https://example.com/sitemap-2.xml"],
     });
   });
   it("rejects non-sitemaps", () => {
@@ -59,14 +59,18 @@ describe("sitemap", () => {
     const fetchFn = vi.fn(
       async (url: string) =>
         new Response(
-          url.endsWith("sitemap-1.xml")
+          /sitemap-\d\.xml$/.test(url)
             ? readFileSync(new URL("./fixtures/sitemap.xml", import.meta.url), "utf8")
             : readFileSync(new URL("./fixtures/index.xml", import.meta.url), "utf8"),
           { status: 200 },
         ),
     ) as unknown as typeof fetch;
-    const { fetchSitemapEntries } = await import("../src/sitemap.js");
+    const { fetchSitemapEntries, loadSitemapFile } = await import("../src/sitemap.js");
     const entries = await fetchSitemapEntries("https://example.com/sitemap.xml", { fetchFn });
-    expect(entries).toHaveLength(2);
+    expect(entries).toHaveLength(4);
+    const local = await loadSitemapFile(new URL("./fixtures/index.xml", import.meta.url).pathname, {
+      fetchFn,
+    });
+    expect(local).toHaveLength(4);
   });
 });

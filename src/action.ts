@@ -8,6 +8,7 @@ import {
   loadState,
   saveState,
 } from "./sitemap.js";
+import { validateUrls } from "./validate.js";
 
 function input(name: string): string {
   return process.env[`INPUT_${name.replace(/-/g, "_").toUpperCase()}`]?.trim() ?? "";
@@ -48,26 +49,29 @@ async function main(): Promise<void> {
     );
   const sitemap = input("sitemap");
   const sitemapFile = input("sitemap-file");
+  let pendingState: { path: string; state: Awaited<ReturnType<typeof loadState>> } | undefined;
   if (sitemap || sitemapFile) {
     const entries = sitemap
       ? await fetchSitemapEntries(sitemap)
       : await loadSitemapFile(sitemapFile);
     const statePath = input("state-file") || ".indexnow-state.json";
     const { changed, state } = diffSitemap(entries, await loadState(statePath));
-    urls = changed.map((e) => e.url);
-    if (!dryRun && urls.length) await saveState(statePath, state);
+    urls.push(...changed.map((e) => e.url));
+    pendingState = { path: statePath, state };
   }
   if (!urls.length) {
     process.stdout.write("indexnow-kit: no URLs to submit\n");
     setOutput("submitted-count", "0");
     return;
   }
+  urls = validateUrls(urls);
   if (dryRun) {
     process.stdout.write(`indexnow-kit: dry run, would submit ${urls.length} URL(s)\n`);
     setOutput("submitted-count", String(urls.length));
     return;
   }
   const result = await client.submit(urls);
+  if (pendingState) await saveState(pendingState.path, pendingState.state);
   process.stdout.write(
     `indexnow-kit: submitted ${result.submitted} URL(s), status ${result.status}\n`,
   );
