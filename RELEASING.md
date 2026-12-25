@@ -7,8 +7,7 @@ so the first merge to `main` does not leave a red run before the first-publish s
 ## First publish
 
 1. Log in to npm as `lewisdonovan` and publish the first version manually from a clean checkout:
-   `npm install --ignore-scripts && npm run build && npm publish --access public`
-   (a `package-lock.json` is not yet committed, so `npm ci` is not available).
+   `npm ci --ignore-scripts && npm run build && npm publish --access public`
 2. On npm, open the `indexnow-kit` package, go to Settings, Trusted Publisher, and add this GitHub repo:
    `lewisdonovan/indexnow-kit`, workflow `.github/workflows/release.yml`.
 3. Set the repository variable `RELEASE_ENABLED` to `true`

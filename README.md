@@ -99,7 +99,7 @@ only new URLs or changed `lastmod` values are submitted.
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run check   # lint, type check, tests
 npm run test:coverage
 npm run build
