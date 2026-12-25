@@ -1,0 +1,46 @@
+name: indexnow-kit
+description: Submit changed URLs to IndexNow (Bing, Yandex, Seznam, Naver) after a deploy.
+author: Lewis Donovan
+branding:
+  icon: globe
+  color: blue
+inputs:
+  key:
+    description: IndexNow key (also publishable as <key>.txt at the site root).
+    required: false
+  urls:
+    description: Newline-separated URLs to submit.
+    required: false
+    default: ""
+  url-file:
+    description: Path to a file with one URL per line.
+    required: false
+    default: ""
+  sitemap:
+    description: Sitemap URL. Only new or changed URLs (by lastmod) are submitted.
+    required: false
+    default: ""
+  sitemap-file:
+    description: Local sitemap XML file. Only new or changed URLs are submitted.
+    required: false
+    default: ""
+  state-file:
+    description: State file used to diff sitemap runs.
+    required: false
+    default: ".indexnow-state.json"
+  endpoint:
+    description: Endpoint name (indexnow, bing, yandex, seznam, naver) or a full URL.
+    required: false
+    default: "indexnow"
+  dry-run:
+    description: Report what would be submitted without submitting.
+    required: false
+    default: "false"
+outputs:
+  submitted-count:
+    description: Number of URLs submitted.
+  status:
+    description: IndexNow HTTP status of the first batch.
+runs:
+  using: node20
+  main: dist/action/index.js
